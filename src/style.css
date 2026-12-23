@@ -283,3 +283,12 @@ table.grid sup { color: var(--sub); margin-left: 1px; }
 #foot .f1 nav a:hover { color: var(--navy); }
 #foot .cr { margin-top: 10px; color: #98a1b3; font-size: 12px; }
 #foot .f1 nav a + a { margin-left: 0; }
+.crumb { margin: 0 0 6px; font-size: 13px; color: var(--sub); }
+.crumb a, .crumb a:visited { color: var(--sub); text-decoration: none; }
+.crumb a:hover { color: var(--navy); text-decoration: underline; }
+.crumb span { margin: 0 6px; color: #b6bdc9; }
+.pager { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 22px 0 0; }
+.pager a, .pager a:visited { display: block; border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; color: var(--ink); font-weight: 600; font-size: 15px; text-decoration: none; }
+.pager a:hover { border-color: var(--navy); color: var(--navy); }
+.pager small { display: block; font-size: 12px; font-weight: 400; color: var(--sub); margin-bottom: 2px; }
+.pager .next { text-align: right; }

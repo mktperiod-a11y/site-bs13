@@ -267,6 +267,8 @@ for (const m of doneMonths) (byYear.get(m.year) || byYear.set(m.year, []).get(m.
 
 // 지난 순위 쪽 이동 칩: 이번 주 순위, 앞뒤 달, 해별 정리
 const chips = (list) => `<p class="more nav">${list.filter(Boolean).map(([to, label, on]) => `<a href="${BASE}${to}"${on ? ' class="on"' : ''}>${label}</a>`).join('')}</p>`;
+const crumb = (list) => `<p class="crumb">${list.map(([to, label]) => `<a href="${BASE}${to}">${label}</a>`).join('<span>›</span>')}</p>`;
+const pager = (prev, next) => `<nav class="pager" aria-label="앞뒤 이동">${prev ? `<a class="prev" href="${BASE}${prev[0]}"><small>‹ ${prev[2]}</small>${prev[1]}</a>` : '<span></span>'}${next ? `<a class="next" href="${BASE}${next[0]}"><small>${next[2]} ›</small>${next[1]}</a>` : '<span></span>'}</nav>`;
 const yearsDesc = [...new Set(doneMonths.map((m) => m.year))].sort((a, b) => b - a);
 for (const [i, m] of doneMonths.entries()) {
   const moved = m.rows.filter((r) => typeof r.move === 'number');
@@ -279,9 +281,9 @@ for (const [i, m] of doneMonths.entries()) {
     desc: `${m.label} 웹하드 순위 정리입니다. 1위 ${m.rows[0].name}, 2위 ${m.rows[1].name}, 3위 ${m.rows[2].name}.`,
     extra: ld({ '@type': 'ItemList', name: `${m.label} 웹하드 순위`, numberOfItems: m.rows.length,
       itemListElement: m.rows.map((r) => ({ '@type': 'ListItem', position: r.rank, name: r.name, url: `${SITE}/w/${r.id}/` })) }),
-    body: `<h1>${m.label} 순위 정리</h1>
+    body: `${crumb([['/week/', '지난 순위'], [`/year/${m.year}/`, `${m.year}년`]])}
+<h1>${m.label} 순위 정리</h1>
 <p class="stamp">${m.month}월에 집계한 ${m.weeks.length}주의 점수를 합쳐 매겼습니다.${m.adj ? ' 가감점이 포함되었습니다.' : ''}</p>
-${chips([['/', '이번 주 순위'], doneMonths[i - 1] && [doneMonths[i - 1].path, `‹ ${doneMonths[i - 1].year !== m.year ? `${doneMonths[i - 1].year}년 ` : ''}${doneMonths[i - 1].month}월`], doneMonths[i + 1] && [doneMonths[i + 1].path, `${doneMonths[i + 1].year !== m.year ? `${doneMonths[i + 1].year}년 ` : ''}${doneMonths[i + 1].month}월 ›`], [`/year/${m.year}/`, `${m.year}년 정리`], ['/week/', '전체 보기']])}
 <div class="kv"><b class="t">한눈에</b>
 <div><span class="k">1위</span>${link(m.rows[0])}</div>
 ${up && up.move > 0 ? `<div><span class="k">가장 많이 오른 곳</span>${link(up)}</div>` : ''}
@@ -291,7 +293,8 @@ ${down && down.move < 0 ? `<div><span class="k">가장 많이 내린 곳</span>$
 <caption class="vh">${m.label} 웹하드 순위</caption>
 <tr><th scope="col">순위</th><th scope="col">웹하드</th><th scope="col">점수</th><th scope="col">지난달 대비</th></tr>
 ${m.rows.map((r) => `<tr${r.rank <= 3 ? ' class="top"' : ''}><td><span class="rk">${r.rank}</span></td><td class="name"><a href="${BASE}/w/${r.id}/">${icon(r.id, 28)}${esc(r.name)}</a></td><td class="score">${r.total.toFixed(1)}</td><td>${moveTxt(r.move)}</td></tr>`).join('\n')}
-</table></div>`,
+</table></div>
+${pager(doneMonths[i - 1] && [doneMonths[i - 1].path, doneMonths[i - 1].label, '이전 달'], doneMonths[i + 1] && [doneMonths[i + 1].path, doneMonths[i + 1].label, '다음 달'])}`,
   }));
 }
 
@@ -307,15 +310,16 @@ for (const [year, list] of byYear) {
     path: `/year/${year}/`,
     title: `${year}년 웹하드 순위 정리 - ${site.name}`,
     desc: `${year}년 웹하드 순위를 달별로 모았습니다. 달마다의 순위와 한 해 평균 순위를 볼 수 있습니다.`,
-    body: `<h1>${year}년 순위 정리</h1>
+    body: `${crumb([['/week/', '지난 순위']])}
+<h1>${year}년 순위 정리</h1>
 <p class="stamp">${year}년 ${list.length}개월의 달별 순위를 모았습니다.</p>
-${chips([['/', '이번 주 순위'], [list.at(-1).path, `${list.at(-1).month}월 정리`], ...yearsDesc.map((y) => [`/year/${y}/`, `${y}년 정리`, y === year]), ['/week/', '전체 보기']])}
 <div class="scroll"><table class="grid">
 <caption class="vh">${year}년 달별 순위</caption>
 <tr><th scope="col">웹하드</th><th scope="col">평균 순위</th><th scope="col">1위</th>${list.map((m) => `<th scope="col"><a href="${BASE}${m.path}">${m.month}월</a>${m.adj ? '<sup>*</sup>' : ''}</th>`).join('')}</tr>
 ${rowsY.map((v) => `<tr><td class="name"><a href="${BASE}/w/${v.id}/">${icon(v.id, 28)}${esc(v.name)}</a></td><td class="score">${v.avg.toFixed(1)}</td><td>${v.firsts ? `${v.firsts}번` : '<span class="dim">-</span>'}</td>${v.ranks.map(rankCell).join('')}</tr>`).join('\n')}
 </table></div>
-<p class="note2"><span class="mo">표를 옆으로 밀면 나머지 달이 나옵니다. </span>숫자는 그 달의 순위입니다.${list.some((m) => m.adj) ? ' *표시한 달은 가감점이 포함되었습니다.' : ''}</p>`,
+<p class="note2"><span class="mo">표를 옆으로 밀면 나머지 달이 나옵니다. </span>숫자는 그 달의 순위입니다.${list.some((m) => m.adj) ? ' *표시한 달은 가감점이 포함되었습니다.' : ''}</p>
+${pager(yearsDesc.includes(year - 1) && [`/year/${year - 1}/`, `${year - 1}년 정리`, '이전 해'], yearsDesc.includes(year + 1) && [`/year/${year + 1}/`, `${year + 1}년 정리`, '다음 해'])}`,
   }));
 }
 
@@ -330,7 +334,6 @@ await emit('/week/', page({
     variableMeasured: ['순위', '점수'], creator: { '@type': 'Organization', name: site.name, url: SITE + '/' } }) : '',
   body: `<h1>지난 순위</h1>
 <p class="stamp">달마다 한 번 정리합니다. 이번 달은 달이 끝난 뒤에 올라옵니다.${doneMonths.some((m) => m.adj) ? ' 일부 달의 순위에는 가감점이 포함되어 있습니다.' : ''}</p>
-${recentMonths.length ? chips([['/', '이번 주 순위'], [recentMonths[0].path, `${recentMonths[0].month}월 정리`], ...yearsDesc.map((y) => [`/year/${y}/`, `${y}년 정리`])]) : ''}
 ${yearKeys.map((year) => `<section class="yrm" id="y${year}">
 <div class="kv"><b class="t">${year}년 <a href="${BASE}/year/${year}/">${year}년 정리</a></b>
 ${byYear.get(year).slice().reverse().map((m) => `<div><a href="${BASE}${m.path}">${m.month}월</a><span class="k">${m.rows.slice(0, 3).map((r) => `<b>${r.rank}위</b> ${esc(r.name)}`).join(' · ')}</span></div>`).join('\n')}
