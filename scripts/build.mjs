@@ -17,7 +17,6 @@ const SITE = site.url.replace(/\/$/, '');
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const dot = (iso) => iso.replaceAll('-', '.');
 const addDays = (iso, n) => new Date(Date.parse(iso) + n * 86400000).toISOString().slice(0, 10);
-const md = (iso) => { const d = new Date(iso + 'T00:00:00Z'); return `${d.getUTCMonth() + 1}월 ${d.getUTCDate()}일(${'일월화수목금토'[d.getUTCDay()]})`; };
 
 // 주간 기록을 오래된 순으로 읽고, 앞 주와 견줘 변동을 붙인다.
 const files = (await readdir(new URL('data/weeks/', root))).filter((f) => f.endsWith('.json')).sort();
@@ -90,7 +89,7 @@ function spark(r) {
 }
 
 function table(w) {
-  const body = w.rows.map((r) => `<tr${r.rank <= 3 ? ' class="top"' : ''}><td class="c-rk"><span class="rk">${r.rank}</span></td>` +
+  const body = w.rows.map((r) => `<tr id="v-${r.id}"${r.rank <= 3 ? ' class="top"' : ''}><td class="c-rk"><span class="rk">${r.rank}</span></td>` +
     `<td class="name"><a href="${BASE}/w/${r.id}/">${icon(r.id, 28)}${esc(r.name)}</a></td>` +
     `<td class="score">${r.total.toFixed(1)}</td><td class="num mid">${r.index == null ? '-' : idx(r.index)}${r.stale ? '*' : ''}</td>` +
     `<td class="num mid">${siteCell(r)}</td><td class="num c-ch"><span class="lb">4주 전 대비 </span>${changeCell(r)}</td><td class="wide">${spark(r)}</td>` +
@@ -209,7 +208,7 @@ await emit('/', page({
     ld({ '@type': 'ItemList', name: `${latest.label} 웹하드 순위`, numberOfItems: latest.rows.length,
       itemListElement: latest.rows.map((r) => ({ '@type': 'ListItem', position: r.rank, name: r.name, url: `${SITE}/w/${r.id}/` })) }),
   body: `<h1>${latest.label} 웹하드 순위</h1>
-<p class="stamp"><b>${md(latest.week)}</b> 기준 · 다음 순위는 ${md(addDays(latest.week, 7))}에 나옵니다.</p>
+<p class="stamp">매주 갱신<span class="bar" aria-hidden="true">|</span><b>${dot(latest.week)}</b> 기준</p>
 ${highlights(latest)}
 ${table(latest)}
 ${notes(latest)}
@@ -227,8 +226,9 @@ for (const r of latest.rows) {
     path: `/w/${r.id}/`,
     title: `${r.name} 순위 ${r.rank}위 · ${latest.label} | ${site.name}`,
     desc: `${r.name}는 ${latest.label} 웹하드 순위 ${latest.rows.length}곳 중 ${r.rank}위입니다. 점수 ${r.total.toFixed(1)}점, 검색 관심도 ${r.index == null ? '확인 안 됨' : idx(r.index)}.`,
-    body: `<div class="hero">${icon(r.id, 56)}<div><h1>${esc(r.name)}</h1>
-<p class="stamp">${latest.label} · ${latest.rows.length}곳 중 ${r.rank}위</p></div>
+    body: `<p class="crumb"><a href="${BASE}/">이번 주 순위</a></p>
+<div class="hero">${icon(r.id, 56)}<div><h1>${esc(r.name)}</h1>
+<p class="stamp">${latest.label} · <a href="${BASE}/#v-${r.id}">${latest.rows.length}곳 중 ${r.rank}위</a></p></div>
 <a class="go" href="${esc(v.home)}" rel="nofollow noopener" aria-label="${esc(r.name)} 홈페이지 바로가기">홈페이지 바로가기</a></div>
 <div class="tiles">
 <div class="tile on"><span>순위</span><b>${r.rank}위</b><em>지난주 대비 ${r.move === null ? '첫 집계' : r.move === 0 ? '변동 없음' : moveCell(r.move)}</em></div>
@@ -247,8 +247,7 @@ ${chart(r, latest.week, 80, 180, 'chart wid')}
 </table></div></details>` : ''}
 ${past.length ? `<h2>달별 순위 <small>최근 ${past.length}개월</small></h2>
 <div class="flow">${past.slice().reverse().map(({ m, row }) => `<a href="${BASE}${m.path}"${row.rank <= 3 ? ' class="hi"' : ''} aria-label="${m.label} ${row.rank}위, ${row.total.toFixed(1)}점"><span>${m.year}.${pad(m.month)}</span><b>${row.rank}위</b><em>${row.total.toFixed(1)}</em></a>`).join('')}</div>
-${past.some(({ m }) => m.adj) ? '<p class="note2">달별 순위에는 가감점이 포함된 달이 있습니다.</p>' : ''}` : ''}
-<p class="more near"><a href="${BASE}/">전체 순위</a></p>`,
+${past.some(({ m }) => m.adj) ? '<p class="note2">달별 순위에는 가감점이 포함된 달이 있습니다.</p>' : ''}` : ''}`,
   }));
 }
 

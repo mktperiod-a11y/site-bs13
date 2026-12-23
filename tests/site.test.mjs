@@ -67,7 +67,11 @@ test('빌드 결과의 내부 링크가 끊기지 않는다', () => {
     const file = '_site' + path + (path.endsWith('/') ? 'index.html' : '');
     assert.ok(existsSync(file), '없는 파일: ' + file);
     if (!file.endsWith('.html')) return;
-    for (const m of readFileSync(file, 'utf8').matchAll(/(?:href|src)="\/p(\/[^"]*)"/g)) visit(m[1]);
+    for (const m of readFileSync(file, 'utf8').matchAll(/(?:href|src)="\/p(\/[^"]*)"/g)) {
+      const [to, hash] = m[1].split('#');
+      visit(to);
+      if (hash) assert.ok(readFileSync('_site' + to + (to.endsWith('/') ? 'index.html' : ''), 'utf8').includes(`id="${hash}"`), '없는 위치: ' + m[1]);
+    }
   };
   visit('/');
   assert.ok(seen.size >= 5);

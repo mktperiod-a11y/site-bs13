@@ -260,7 +260,6 @@ h2 .chip { float: right; font-size: calc(13px * var(--fs)); font-weight: normal;
   table.rank tr:hover .out, table.rank .out:hover, table.rank .out:focus-visible { color: var(--navy); background: none; }
 }
 .kv .k b { font-weight: 700; }
-.more.near { margin-top: 14px; }
 small.adj { display: block; font-size: calc(max(12px, var(--min)) * var(--fs)); font-weight: 400; color: var(--sub); margin-top: 1px; }
 table.grid.mon td, table.grid.mon th { text-align: left; }
 table.grid.mon .rk { display: inline-block; min-width: 22px; text-align: center; font-weight: 700; }
@@ -297,3 +296,15 @@ table.grid th a.tb:hover { text-decoration: underline; text-underline-offset: 3p
 /* 521~640px: 순위표 12주 흐름 칸을 숨겨 화면 밖으로 넘치지 않게 한다 */
 @media (min-width: 521px) and (max-width: 640px) { table.rank .wide { display: none; } }
 .stamp b { color: var(--ink); font-weight: 600; }
+.stamp .bar { margin: 0 8px; color: #c5ccd6; }
+/* 업체 페이지에서 '17곳 중 N위'로 들어오면 그 줄을 화면 위쪽 1/3쯤에 놓고, 2초 동안 표시한 뒤 1초에 걸쳐 지운다 */
+table.rank tr { scroll-margin-top: 32vh; }
+@keyframes mark-bg { 0%, 66% { background-color: #eaf4dd; } 100% { background-color: transparent; } }
+@keyframes mark-bar { 0%, 66% { box-shadow: inset 3px 0 0 var(--navy); } 100% { box-shadow: inset 3px 0 0 transparent; } }
+table.rank tr:target > td { animation: mark-bg 3s ease-out forwards; }
+table.rank tr:target > td:first-child { animation: mark-bg 3s ease-out forwards, mark-bar 3s ease-out forwards; }
+@media (max-width: 520px) {
+  table.rank tr:target { animation: mark-bg 3s ease-out forwards, mark-bar 3s ease-out forwards; }
+  table.rank tr:target > td, table.rank tr:target > td:first-child { animation: none; }
+  .crumb { margin-top: 14px; }
+}
