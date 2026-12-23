@@ -219,12 +219,6 @@ await emit('/', page({
 ${highlights(latest)}
 ${table(latest)}
 ${notes(latest)}
-<h2>이번 주 순위의 원칙</h2>
-<div class="kv"><b class="t">누구나 확인할 수 있게 <a href="${BASE}/about/">순위 매기는 법</a></b>
-<div><span class="k">자료</span><span>구글 트렌드 · 네이버 데이터랩 · Tranco 공개 자료</span></div>
-<div><span class="k">집계</span><span>매주 월요일 자동 집계, 임의 조정 없음</span></div>
-<div><span class="k">대가</span><span>광고·협찬에 따른 순위 변경 없음</span></div>
-</div>
 <h2>지난 순위</h2>
 ${recentMonths.length ? `<div class="kv"><b class="t">달별 정리${recentMonths.slice(0, 5).some((m) => m.adj) ? ' · 일부 달 가감점 포함' : ''} <a href="${BASE}/week/">전체 보기</a></b>
 ${recentMonths.slice(0, 5).map((m) => `<div><a href="${BASE}${m.path}">${m.label}</a><span class="k">${m.rows.slice(0, 3).map((r) => `<b>${r.rank}위</b> ${esc(r.name)}`).join(' · ')}</span></div>`).join('\n')}
@@ -400,6 +394,16 @@ await emit('/about/', page({
 <div><span class="k">점수</span><span>70~100점</span></div>
 </div>
 <p class="note2">자료는 모두 가입 없이 볼 수 있는 공개 자료입니다. 업체 페이지마다 원자료 링크가 있습니다.</p>
+<h2>원칙</h2>
+<div class="kv"><b class="t">이번 주 순위</b>
+<div><span class="k">기준</span><span>모든 업체에 같은 기준 적용</span></div>
+<div><span class="k">집계</span><span>매주 월요일 자동 집계, 임의 조정 없음</span></div>
+<div><span class="k">대가</span><span>광고·협찬에 따른 순위 변경 없음</span></div>
+</div>
+<ul class="plain">
+<li>지난 순위는 달마다 정리하며, 공개 자료 외의 가감점이 포함될 수 있습니다.</li>
+<li>계산 방법이 바뀌면 이 페이지에 알립니다.</li>
+</ul>
 <h2>점수에 반영하는 항목</h2>
 <div class="rule"><div class="head"><b>검색 관심도</b></div>
 <p>최근 4주 동안 구글과 네이버에서 업체 이름을 얼마나 검색했는지 봅니다. 70~100 사이 값으로 나타내며, 가장 많이 검색된 곳이 100입니다.</p></div>
@@ -408,12 +412,6 @@ await emit('/about/', page({
 <div class="rule"><div class="head"><b>접속 규모</b></div>
 <p>전 세계 사이트 접속 순위인 Tranco 목록에서 업체 주소의 순위를 봅니다. 순위가 높을수록 방문이 많다는 뜻입니다. 목록에 없으면 "100만 위 밖"으로 표시합니다.</p></div>
 <p class="note2">세 항목을 합쳐 70~100점으로 환산합니다. 검색 관심도의 비중이 가장 큽니다.</p>
-<h2>원칙</h2>
-<ul class="plain">
-<li>이번 주 순위는 모든 업체에 같은 기준을 적용하며, 임의로 조정하지 않습니다.</li>
-<li>지난 순위는 달마다 정리하며, 공개 자료 외의 가감점이 포함될 수 있습니다.</li>
-<li>계산 방법이 바뀌면 이 페이지에 알립니다.</li>
-</ul>
 <h2>유의할 점</h2>
 <ul class="plain">
 <li>순위가 높다고 서비스가 더 좋다는 뜻은 아닙니다. 사람들이 많이 찾고 방문하는 곳을 보여 줍니다.</li>
