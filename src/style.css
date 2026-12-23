@@ -263,3 +263,9 @@ h2 .chip { float: right; font-size: 13px; font-weight: normal; color: var(--sub)
 }
 .kv .k b { font-weight: 700; }
 .more.near { margin-top: 14px; }
+small.adj { display: block; font-size: 12px; font-weight: 400; color: var(--sub); margin-top: 1px; }
+table.grid.mon td, table.grid.mon th { text-align: left; }
+table.grid.mon .rk { display: inline-block; min-width: 22px; text-align: center; font-weight: 700; }
+table.grid.mon .up { color: #c62828; } table.grid.mon .down { color: #1f4fa3; } table.grid.mon .new { color: var(--navy); font-size: 12px; }
+table.grid sup { color: var(--sub); margin-left: 1px; }
+.yrm .kv { margin-bottom: 22px; }

@@ -33,6 +33,32 @@ for (const f of files) {
 if (!weeks.length) throw new Error('주간 기록이 없습니다. npm run collect 를 먼저 돌리세요.');
 const latest = weeks[weeks.length - 1];
 
+// ---- 지난 순위: 달마다 주간 점수의 평균으로 매긴다. 끝난 달만 싣는다. ----
+const pad = (n) => String(n).padStart(2, '0');
+const monthly = await read('data/monthly.json');
+const monthsAll = [];
+for (const w of weeks) {
+  const key = `${w.year}-${pad(w.month)}`;
+  let m = monthsAll.at(-1);
+  if (!m || m.key !== key) monthsAll.push(m = { key, year: w.year, month: w.month, weeks: [] });
+  m.weeks.push(w);
+}
+const doneMonths = monthsAll.filter((m) => m.key !== `${latest.year}-${pad(latest.month)}`);
+for (const [i, m] of doneMonths.entries()) {
+  m.adj = !monthly.skip.includes(m.key);
+  const by = new Map();
+  for (const w of m.weeks) for (const r of w.rows) (by.get(r.id) || by.set(r.id, { id: r.id, name: r.name, s: [] }).get(r.id)).s.push(r.total);
+  m.rows = [...by.values()].map((v) => ({ id: v.id, name: v.name,
+    total: Math.round((v.s.reduce((a, x) => a + x, 0) / v.s.length + (m.adj ? monthly.points[v.id] || 0 : 0)) * 10) / 10 }))
+    .sort((a, b) => b.total - a.total || a.name.localeCompare(b.name, 'ko'));
+  const prev = doneMonths[i - 1];
+  m.rows.forEach((r, k) => { r.rank = k + 1; const b = prev && prev.rows.find((x) => x.id === r.id); r.move = !prev ? null : b ? b.rank - r.rank : 'new'; });
+  m.label = `${m.year}년 ${m.month}월`;
+  m.path = `/month/${m.key}/`;
+}
+const recentMonths = doneMonths.slice().reverse();
+const adjTag = (m) => (m.adj ? '<small class="adj">가감점 포함</small>' : '');
+
 const icon = (id, size) => (existsSync(new URL(`src/icon/${id}.png`, root))
   ? `<img class="ic" src="${BASE}/icon/${id}.png" alt="" width="${size}" height="${size}" loading="lazy">` : `<span class="ic none"></span>`);
 
@@ -117,7 +143,7 @@ ${ticks}
 }
 
 const ld = (o) => `\n<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', ...o })}</script>`;
-const SECTION = { week: ['지난 순위', '/week/'], month: ['지난 순위', '/week/'], year: ['지난 순위', '/week/'] };
+const SECTION = { month: ['지난 순위', '/week/'], year: ['지난 순위', '/week/'] };
 function page({ path, title, desc, body, extra }) {
   const url = SITE + path;
   // 현재 위치(홈 > 묶음 > 이 페이지)를 검색엔진에 알린다.
@@ -173,7 +199,7 @@ const notes = (w) => `<p class="note2">검색 관심도, 최근 추세, 접속 �
 const out = new URL('_site/', root);
 await rm(out, { recursive: true, force: true });
 const pages = [];
-const TERMS_DATE = '2026-12-15';   // 이용약관 시행일. 약관을 고치면 함께 바꾼다.
+const TERMS_DATE = '2026-12-23';   // 이용약관 시행일. 약관을 고치면 함께 바꾼다.
 async function emit(path, html) {
   const dir = new URL('.' + path, out);
   await mkdir(dir, { recursive: true });
@@ -194,36 +220,22 @@ await emit('/', page({
 ${highlights(latest)}
 ${table(latest)}
 ${notes(latest)}
-<h2>이 순위의 원칙</h2>
+<h2>이번 주 순위의 원칙</h2>
 <div class="kv"><b class="t">누구나 확인할 수 있게 <a href="${BASE}/about/">순위 매기는 법</a></b>
 <div><span class="k">자료</span><span>구글 트렌드 · 네이버 데이터랩 · Tranco 공개 자료</span></div>
 <div><span class="k">집계</span><span>매주 월요일 자동 집계, 임의 조정 없음</span></div>
 <div><span class="k">대가</span><span>광고·협찬에 따른 순위 변경 없음</span></div>
 </div>
 <h2>지난 순위</h2>
-<div class="kv"><b class="t">최근 기록 <a href="${BASE}/week/">전체 보기</a></b>
-${weeks.slice().reverse().slice(0, 5).map((w) => `<div><a href="${BASE}/week/${w.week}/">${w.label}</a><span class="k">${w.rows.slice(0, 3).map((r) => `<b>${r.rank}위</b> ${esc(r.name)}`).join(' · ')}</span></div>`).join('\n')}
+${recentMonths.length ? `<div class="kv"><b class="t">달별 정리 <a href="${BASE}/week/">전체 보기</a></b>
+${recentMonths.slice(0, 5).map((m) => `<div><a href="${BASE}${m.path}">${m.label}${adjTag(m)}</a><span class="k">${m.rows.slice(0, 3).map((r) => `<b>${r.rank}위</b> ${esc(r.name)}`).join(' · ')}</span></div>`).join('\n')}
 </div>
-<p class="more"><a href="${BASE}/month/${latest.year}-${String(latest.month).padStart(2, '0')}/">${latest.month}월 정리</a><a href="${BASE}/year/${latest.year}/">${latest.year}년 정리</a></p>`,
+<p class="more"><a href="${BASE}${recentMonths[0].path}">${recentMonths[0].month}월 정리</a><a href="${BASE}/year/${recentMonths[0].year}/">${recentMonths[0].year}년 정리</a></p>` : '<p class="note2">첫 달이 끝나면 달별 정리가 올라옵니다.</p>'}`,
 }));
-
-for (const w of weeks) {
-  await emit(`/week/${w.week}/`, page({
-    path: `/week/${w.week}/`,
-    title: `${w.label} 웹하드 순위 - ${site.name}`,
-    desc: `${w.label} 웹하드 순위 기록입니다. 1위 ${w.rows[0].name}, 2위 ${w.rows[1].name}, 3위 ${w.rows[2].name}.`,
-    extra: ld({ '@type': 'ItemList', name: `${w.label} 웹하드 순위`, numberOfItems: w.rows.length,
-      itemListElement: w.rows.map((r) => ({ '@type': 'ListItem', position: r.rank, name: r.name, url: `${SITE}/w/${r.id}/` })) }),
-    body: `<h1>${w.label} 웹하드 순위</h1>
-<p class="stamp">집계일 ${dot(w.week)} (월) <a href="${BASE}/month/${w.year}-${String(w.month).padStart(2, '0')}/">${w.year}년 ${w.month}월 정리 보기</a></p>
-${table(w)}
-${notes(w)}`,
-  }));
-}
 
 for (const r of latest.rows) {
   const v = vendors.find((x) => x.id === r.id);
-  const past = weeks.slice().reverse().map((w) => ({ w, row: w.rows.find((x) => x.id === r.id) })).filter((x) => x.row).slice(0, 12);
+  const past = recentMonths.map((m) => ({ m, row: m.rows.find((x) => x.id === r.id) })).filter((x) => x.row).slice(0, 12);
   await emit(`/w/${r.id}/`, page({
     path: `/w/${r.id}/`,
     title: `${r.name} 순위 ${r.rank}위 · ${latest.label} | ${site.name}`,
@@ -246,112 +258,84 @@ ${chart(r, latest.week, 80, 180, 'chart wid')}
 <tr><th scope="row">주(끝나는 날)</th>${r.bars.map((_, i) => `<td>${dot(addDays(latest.week, -7 * (11 - i) - 1)).slice(5)}</td>`).join('')}</tr>
 <tr><th scope="row">관심도</th>${r.bars.map((b) => `<td>${b.toFixed(1)}</td>`).join('')}</tr>
 </table></div></details>` : ''}
-<h2>순위 흐름 <small>최근 ${past.length}주</small></h2>
-<div class="flow">${past.slice().reverse().map(({ w, row }) => `<a href="${BASE}/week/${w.week}/"${row.rank <= 3 ? ' class="hi"' : ''} aria-label="${w.label} ${row.rank}위, ${row.total.toFixed(1)}점"><span>${w.month}월 ${w.nth}주</span><b>${row.rank}위</b><em>${row.total.toFixed(1)}</em></a>`).join('')}</div>
+${past.length ? `<h2>달별 순위 <small>최근 ${past.length}개월</small></h2>
+<div class="flow">${past.slice().reverse().map(({ m, row }) => `<a href="${BASE}${m.path}"${row.rank <= 3 ? ' class="hi"' : ''} aria-label="${m.label} ${row.rank}위, ${row.total.toFixed(1)}점"><span>${m.year}.${pad(m.month)}</span><b>${row.rank}위</b><em>${row.total.toFixed(1)}</em></a>`).join('')}</div>
+${past.some(({ m }) => m.adj) ? '<p class="note2">달별 순위에는 가감점이 포함된 달이 있습니다.</p>' : ''}` : ''}
 <p class="src">원자료 확인 <a href="https://trends.google.com/trends/explore?date=today%203-m&amp;geo=KR&amp;q=${encodeURIComponent(r.name)}" rel="nofollow noopener">구글 트렌드</a><a href="https://datalab.naver.com/keyword/trendSearch.naver" rel="nofollow noopener">네이버 데이터랩</a><a href="https://tranco-list.eu/" rel="nofollow noopener">Tranco</a></p>
 <p class="more near">${[latest.rows[r.rank - 2], latest.rows[r.rank]].filter(Boolean).map((n) => `<a href="${BASE}/w/${n.id}/">${n.rank}위 ${esc(n.name)}</a>`).join('')}<a href="${BASE}/">전체 순위</a></p>`,
   }));
 }
 
-// ---- 지난 순위: 해와 달로 묶고, 달마다·해마다 정리 쪽을 만든다 ----
-const pad = (n) => String(n).padStart(2, '0');
-const groupBy = (list, key) => { const m = new Map(); for (const x of list) { const k = key(x); if (!m.has(k)) m.set(k, []); m.get(k).push(x); } return m; };
-const years = groupBy(weeks, (w) => w.year);
-
-// 여러 주의 순위를 업체별로 모은다: 평균 순위, 가장 높았던 순위, 1위 횟수, 처음과 끝의 차이
-function tally(list) {
-  const by = new Map();
-  for (const w of list) for (const r of w.rows) {
-    if (!by.has(r.id)) by.set(r.id, { id: r.id, name: r.name, ranks: new Map() });
-    by.get(r.id).ranks.set(w.week, r.rank);
-  }
-  const out = [...by.values()].map((v) => {
-    const ranks = list.map((w) => v.ranks.get(w.week)).filter((x) => x != null);
-    return { ...v, avg: ranks.reduce((a, x) => a + x, 0) / ranks.length, best: Math.min(...ranks), firsts: ranks.filter((x) => x === 1).length, shift: ranks[0] - ranks[ranks.length - 1], count: ranks.length };
-  });
-  return out.sort((a, b) => a.avg - b.avg || a.name.localeCompare(b.name, 'ko'));
-}
-
-function digest(list, t) {
-  const link = (v) => `<a href="${BASE}/w/${v.id}/">${esc(v.name)}</a>`;
-  const top = t.slice().sort((a, b) => b.firsts - a.firsts || a.avg - b.avg)[0];
-  const rows = [`<div><span class="k">집계한 주</span><span><b>${list.length}주</b></span></div>`,
-    `<div><span class="k">1위를 가장 많이 한 곳</span>${link(top)}</div>`,
-    `<div><span class="k">평균 순위가 가장 높은 곳</span>${link(t[0])}</div>`];
-  if (list.length > 1) {
-    const up = t.slice().sort((a, b) => b.shift - a.shift)[0];
-    const down = t.slice().sort((a, b) => a.shift - b.shift)[0];
-    if (up.shift > 0) rows.push(`<div><span class="k">가장 많이 오른 곳</span>${link(up)}</div>`);
-    if (down.shift < 0) rows.push(`<div><span class="k">가장 많이 내린 곳</span>${link(down)}</div>`);
-  }
-  return `<div class="kv"><b class="t">한눈에</b>${rows.join('')}</div>`;
-}
-
 const rankCell = (n) => (n == null ? '<td class="dim">-</td>' : `<td${n <= 3 ? ' class="hi"' : ''}>${n}</td>`);
+// ---- 지난 순위 페이지: 달별 정리, 해별 정리, 모음 ----
+const moveTxt = (m) => (m === null ? '<span class="dim">-</span>' : m === 'new' ? '<span class="new">새로</span>' : m === 0 ? '<span class="dim">-</span>' : m > 0 ? `<span class="up">▲${m}</span>` : `<span class="down">▼${-m}</span>`);
+const byYear = new Map();
+for (const m of doneMonths) (byYear.get(m.year) || byYear.set(m.year, []).get(m.year)).push(m);
 
-for (const [year, inYear] of years) {
-  const months = groupBy(inYear, (w) => w.month);
-  for (const [month, list] of months) {
-    const t = tally(list);
-    await emit(`/month/${year}-${pad(month)}/`, page({
-      path: `/month/${year}-${pad(month)}/`,
-      title: `${year}년 ${month}월 웹하드 순위 정리 - ${site.name}`,
-      desc: `${year}년 ${month}월 한 달 동안의 웹하드 순위를 주차별로 모았습니다. 평균 순위가 가장 높은 곳은 ${t[0].name}입니다.`,
-      body: `<h1>${year}년 ${month}월 순위 정리</h1>
-<p class="stamp">${month}월에 집계한 ${list.length}주의 순위를 한 표에 모았습니다. <a href="${BASE}/year/${year}/">${year}년 정리 보기</a></p>
-${digest(list, t)}
-<h2>주차별 순위</h2>
-<div class="scroll"><table class="grid">
-<caption class="vh">${year}년 ${month}월 주차별 순위</caption>
-<tr><th scope="col">웹하드</th><th scope="col">평균</th>${list.map((w) => `<th scope="col"><a href="${BASE}/week/${w.week}/">${w.nth}주차</a></th>`).join('')}</tr>
-${t.map((v) => `<tr><td class="name"><a href="${BASE}/w/${v.id}/">${icon(v.id, 28)}${esc(v.name)}</a></td><td class="score">${v.avg.toFixed(1)}</td>${list.map((w) => rankCell(v.ranks.get(w.week))).join('')}</tr>`).join('\n')}
-</table></div>
-<p class="note2"><span class="mo">표를 옆으로 밀면 나머지 주가 나옵니다. </span>숫자는 그 주의 순위입니다. 평균이 낮을수록 순위가 높습니다.</p>`,
-    }));
-  }
-  const t = tally(inYear);
-  const monthKeys = [...months.keys()];
-  const monthAvg = (v, m) => { const r = months.get(m).map((w) => v.ranks.get(w.week)).filter((x) => x != null); return r.length ? r.reduce((a, x) => a + x, 0) / r.length : null; };
-  await emit(`/year/${year}/`, page({
-    path: `/year/${year}/`,
-    title: `${year}년 웹하드 순위 정리 - ${site.name}`,
-    desc: `${year}년 한 해 동안의 웹하드 순위를 달별로 모았습니다. 1위를 가장 많이 한 곳과 달별 평균 순위를 볼 수 있습니다.`,
-    body: `<h1>${year}년 순위 정리</h1>
-<p class="stamp">${year}년에 집계한 ${inYear.length}주의 순위를 달별 평균으로 모았습니다.</p>
-${digest(inYear, t)}
-<h2>달별 평균 순위</h2>
-<div class="scroll"><table class="grid">
-<caption class="vh">${year}년 달별 평균 순위</caption>
-<tr><th scope="col">웹하드</th><th scope="col">연 평균</th><th scope="col">1위 횟수</th>${monthKeys.map((m) => `<th scope="col"><a href="${BASE}/month/${year}-${pad(m)}/">${m}월</a></th>`).join('')}</tr>
-${t.map((v) => `<tr><td class="name"><a href="${BASE}/w/${v.id}/">${icon(v.id, 28)}${esc(v.name)}</a></td><td class="score">${v.avg.toFixed(1)}</td><td>${v.firsts || '<span class="dim">-</span>'}</td>${monthKeys.map((m) => { const a = monthAvg(v, m); return a == null ? '<td class="dim">-</td>' : `<td${a <= 3 ? ' class="hi"' : ''}>${a.toFixed(1)}</td>`; }).join('')}</tr>`).join('\n')}
-</table></div>
-<p class="note2"><span class="mo">표를 옆으로 밀면 나머지 달이 나옵니다. </span>달별 숫자는 그 달 주차 순위의 평균입니다. 달 이름을 누르면 주차별 순위가 나옵니다.</p>`,
+for (const m of doneMonths) {
+  const moved = m.rows.filter((r) => typeof r.move === 'number');
+  const up = moved.slice().sort((a, b) => b.move - a.move)[0];
+  const down = moved.slice().sort((a, b) => a.move - b.move)[0];
+  const link = (v) => `<a href="${BASE}/w/${v.id}/">${esc(v.name)}</a>`;
+  await emit(m.path, page({
+    path: m.path,
+    title: `${m.label} 웹하드 순위 정리 - ${site.name}`,
+    desc: `${m.label} 웹하드 순위 정리입니다. 1위 ${m.rows[0].name}, 2위 ${m.rows[1].name}, 3위 ${m.rows[2].name}.`,
+    extra: ld({ '@type': 'ItemList', name: `${m.label} 웹하드 순위`, numberOfItems: m.rows.length,
+      itemListElement: m.rows.map((r) => ({ '@type': 'ListItem', position: r.rank, name: r.name, url: `${SITE}/w/${r.id}/` })) }),
+    body: `<h1>${m.label} 순위 정리</h1>
+<p class="stamp">${m.month}월에 집계한 ${m.weeks.length}주의 점수를 합쳐 매겼습니다.${m.adj ? ' 가감점이 포함되었습니다.' : ''} <a href="${BASE}/year/${m.year}/">${m.year}년 정리 보기</a></p>
+<div class="kv"><b class="t">한눈에</b>
+<div><span class="k">1위</span>${link(m.rows[0])}</div>
+${up && up.move > 0 ? `<div><span class="k">가장 많이 오른 곳</span>${link(up)}</div>` : ''}
+${down && down.move < 0 ? `<div><span class="k">가장 많이 내린 곳</span>${link(down)}</div>` : ''}
+</div>
+<div class="scroll"><table class="grid mon">
+<caption class="vh">${m.label} 웹하드 순위</caption>
+<tr><th scope="col">순위</th><th scope="col">웹하드</th><th scope="col">점수</th><th scope="col">지난달 대비</th></tr>
+${m.rows.map((r) => `<tr${r.rank <= 3 ? ' class="top"' : ''}><td><span class="rk">${r.rank}</span></td><td class="name"><a href="${BASE}/w/${r.id}/">${icon(r.id, 28)}${esc(r.name)}</a></td><td class="score">${r.total.toFixed(1)}</td><td>${moveTxt(r.move)}</td></tr>`).join('\n')}
+</table></div>`,
   }));
 }
 
-const yearKeys = [...years.keys()].sort((a, b) => b - a);
+for (const [year, list] of byYear) {
+  const ids = list.at(-1).rows.map((r) => r.id);
+  const rowsY = ids.map((id) => {
+    const name = list.at(-1).rows.find((r) => r.id === id).name;
+    const ranks = list.map((m) => (m.rows.find((r) => r.id === id) || {}).rank);
+    const have = ranks.filter((x) => x != null);
+    return { id, name, ranks, avg: have.reduce((a, x) => a + x, 0) / have.length, firsts: have.filter((x) => x === 1).length };
+  }).sort((a, b) => a.avg - b.avg || a.name.localeCompare(b.name, 'ko'));
+  await emit(`/year/${year}/`, page({
+    path: `/year/${year}/`,
+    title: `${year}년 웹하드 순위 정리 - ${site.name}`,
+    desc: `${year}년 웹하드 순위를 달별로 모았습니다. 달마다의 순위와 한 해 평균 순위를 볼 수 있습니다.`,
+    body: `<h1>${year}년 순위 정리</h1>
+<p class="stamp">${year}년 ${list.length}개월의 달별 순위를 모았습니다.</p>
+<div class="scroll"><table class="grid">
+<caption class="vh">${year}년 달별 순위</caption>
+<tr><th scope="col">웹하드</th><th scope="col">평균 순위</th><th scope="col">1위</th>${list.map((m) => `<th scope="col"><a href="${BASE}${m.path}">${m.month}월</a>${m.adj ? '<sup>*</sup>' : ''}</th>`).join('')}</tr>
+${rowsY.map((v) => `<tr><td class="name"><a href="${BASE}/w/${v.id}/">${icon(v.id, 28)}${esc(v.name)}</a></td><td class="score">${v.avg.toFixed(1)}</td><td>${v.firsts ? `${v.firsts}번` : '<span class="dim">-</span>'}</td>${v.ranks.map(rankCell).join('')}</tr>`).join('\n')}
+</table></div>
+<p class="note2"><span class="mo">표를 옆으로 밀면 나머지 달이 나옵니다. </span>숫자는 그 달의 순위입니다.${list.some((m) => m.adj) ? ' *표시한 달은 가감점이 포함되었습니다.' : ''}</p>`,
+  }));
+}
+
+const yearKeys = [...byYear.keys()].sort((a, b) => b - a);
 await emit('/week/', page({
   path: '/week/',
   title: `지난 웹하드 순위 모음 - ${site.name}`,
-  desc: `${site.name}가 매주 기록한 웹하드 순위를 해와 달별로 묶어 모았습니다.`,
-  extra: ld({ '@type': 'Dataset', name: '주간 웹하드 순위 기록', url: SITE + '/week/', inLanguage: 'ko', isAccessibleForFree: true,
-    description: `웹하드 ${latest.rows.length}곳의 순위를 매주 월요일에 기록한 자료입니다. 검색 관심도, 최근 추세, 접속 규모를 바탕으로 주마다 점수와 순위를 남깁니다.`,
-    temporalCoverage: `${weeks[0].week}/${latest.week}`, dateModified: latest.week,
-    variableMeasured: ['순위', '점수', '검색 관심도', '접속 규모'], creator: { '@type': 'Organization', name: site.name, url: SITE + '/' } }),
+  desc: `${site.name}가 달마다 정리한 웹하드 순위를 모았습니다.`,
+  extra: doneMonths.length ? ld({ '@type': 'Dataset', name: '달별 웹하드 순위 기록', url: SITE + '/week/', inLanguage: 'ko', isAccessibleForFree: true,
+    description: `웹하드 ${latest.rows.length}곳의 순위를 달마다 정리한 기록입니다. 그 달 주간 점수를 합쳐 매기며, 가감점이 포함된 달이 있습니다.`,
+    temporalCoverage: `${doneMonths[0].weeks[0].week}/${doneMonths.at(-1).weeks.at(-1).week}`, dateModified: doneMonths.at(-1).weeks.at(-1).week,
+    variableMeasured: ['순위', '점수'], creator: { '@type': 'Organization', name: site.name, url: SITE + '/' } }) : '',
   body: `<h1>지난 순위</h1>
-<p class="stamp">달을 누르면 주차별 순위가 펼쳐집니다.</p>
-${yearKeys.length > 1 ? `<p class="jump">${yearKeys.map((y) => `<a href="#y${y}">${y}년</a>`).join('')}</p>` : ''}
-${yearKeys.map((year, yi) => {
-    const months = [...groupBy(years.get(year), (w) => w.month)].reverse();
-    const inner = months.map(([month, list], mi) => `<details class="kv mon"${yi === 0 && mi === 0 ? ' open' : ''}><summary class="t">${month}월 <span>${list.length}주 · 1위 ${esc(list.at(-1).rows[0].name)}</span></summary>
-${list.slice().reverse().map((w) => `<div><a href="${BASE}/week/${w.week}/">${w.nth}주차</a><span class="k">${w.rows.slice(0, 3).map((r) => `<b>${r.rank}위</b> ${esc(r.name)}`).join(' · ')}</span></div>`).join('\n')}
-<div class="all"><a href="${BASE}/month/${year}-${pad(month)}/">${month}월 정리 보기</a></div>
-</details>`).join('\n');
-    return `<section class="yr" id="y${year}"><a class="yl" href="${BASE}/year/${year}/" aria-label="${year}년 연간 정리">연간 정리</a>
-<details${yi === 0 ? ' open' : ''}><summary>${year}년 <span>${years.get(year).length}주</span></summary>
-${inner}
-</details></section>`;
-  }).join('\n')}${weeks.some((w) => w.backfilled) ? `\n<p class="note2">${weeks.filter((w) => w.backfilled).at(-1).label}까지는 구글 트렌드, 네이버 데이터랩, Tranco에 남아 있는 지난 자료로 한꺼번에 계산한 기록입니다. 그 뒤로는 매주 월요일에 받아 쌓습니다.</p>` : ''}`,
+<p class="stamp">달마다 한 번 정리합니다. 이번 달은 달이 끝난 뒤에 올라옵니다.</p>
+${yearKeys.map((year) => `<section class="yrm" id="y${year}">
+<div class="kv"><b class="t">${year}년 <a href="${BASE}/year/${year}/">${year}년 정리</a></b>
+${byYear.get(year).slice().reverse().map((m) => `<div><a href="${BASE}${m.path}">${m.month}월${adjTag(m)}</a><span class="k">${m.rows.slice(0, 3).map((r) => `<b>${r.rank}위</b> ${esc(r.name)}`).join(' · ')}</span></div>`).join('\n')}
+</div></section>`).join('\n') || '<p class="note2">첫 달이 끝나면 달별 정리가 올라옵니다.</p>'}`,
 }));
 
 await emit('/terms/', page({
@@ -370,8 +354,8 @@ await emit('/terms/', page({
 </ul>
 <h2>3. 순위를 매기는 원칙</h2>
 <ul class="plain">
-<li>모든 업체에 같은 기준을 씁니다.</li>
-<li>돈이나 대가를 받고 순위를 바꾸지 않습니다.</li>
+<li>이번 주 순위는 모든 업체에 같은 기준으로 매주 자동 집계하며, 임의로 조정하지 않습니다.</li>
+<li>지난 순위(달별 정리)에는 공개 자료 외의 가감점이 포함될 수 있습니다.</li>
 <li>업체가 가진 자료의 양이나 내용은 평가하지 않습니다.</li>
 </ul>
 <h2>4. 바깥 사이트 링크</h2>
@@ -387,7 +371,7 @@ await emit('/terms/', page({
 <li>사이트의 허락 없이 내용을 복제, 전재, 재배포하거나 영리 목적으로 이용할 수 없습니다.</li>
 <li>순위와 점수 자료를 모아 비슷한 순위 서비스를 만들거나 운영하는 데 쓸 수 없습니다.</li>
 <li>프로그램을 이용한 자동 수집과 인공지능 학습용 수집은 허용하지 않습니다. 검색엔진의 통상적인 수집은 예외입니다.</li>
-<li>출처(${esc(site.name)})와 해당 주차를 밝힌 짧은 인용은 할 수 있습니다. 내용을 바꾸어 사이트가 말한 것처럼 퍼뜨려서는 안 됩니다.</li>
+<li>출처(${esc(site.name)})와 해당 주차나 달을 밝힌 짧은 인용은 할 수 있습니다. 내용을 바꾸어 사이트가 말한 것처럼 퍼뜨려서는 안 됩니다.</li>
 </ul>
 <h2>7. 정정과 삭제 요청</h2>
 <p>틀린 내용이 있거나 업체 정보의 정정, 삭제를 원하면 ${site.contact ? `${esc(site.contact)} 로 ` : ''}알려 주세요. 확인한 뒤 다음 집계에 반영합니다.</p>
@@ -421,10 +405,9 @@ await emit('/about/', page({
 <p class="note2">세 항목을 합쳐 70~100점으로 환산합니다. 검색 관심도의 비중이 가장 큽니다.</p>
 <h2>원칙</h2>
 <ul class="plain">
-<li>모든 업체에 같은 기준을 적용합니다.</li>
-<li>집계된 순위를 임의로 조정하지 않습니다.</li>
-<li>광고나 협찬으로 순위가 바뀌지 않습니다.</li>
-<li>지난 순위는 모두 공개합니다. 계산 방법이 바뀌면 이 페이지에 알립니다.</li>
+<li>이번 주 순위는 모든 업체에 같은 기준을 적용하며, 임의로 조정하지 않습니다.</li>
+<li>지난 순위는 달마다 정리하며, 공개 자료 외의 가감점이 포함될 수 있습니다.</li>
+<li>계산 방법이 바뀌면 이 페이지에 알립니다.</li>
 </ul>
 <h2>유의할 점</h2>
 <ul class="plain">
@@ -451,7 +434,7 @@ for (const f of ['style.css', 'favicon.svg', 'og.png']) {
 await writeFile(new URL('robots.txt', out), `${['GPTBot','ChatGPT-User','OAI-SearchBot','ClaudeBot','anthropic-ai','Claude-Web','CCBot','Google-Extended','PerplexityBot','Bytespider','Amazonbot','Applebot-Extended','meta-externalagent','cohere-ai','Diffbot'].map((b) => `User-agent: ${b}\nDisallow: /\n`).join('\n')}\nUser-agent: *\nAllow: /\nSitemap: ${SITE}/sitemap.xml\n`);
 await writeFile(new URL('sitemap.xml', out), `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${pages.map((p) => `<url><loc>${SITE}${p}</loc><lastmod>${p.startsWith('/week/2') ? p.slice(6, 16) : latest.week}</lastmod></url>`).join('\n')}
+${pages.map((p) => `<url><loc>${SITE}${p}</loc><lastmod>${latest.week}</lastmod></url>`).join('\n')}
 </urlset>
 `);
 await writeFile(new URL('rss.xml', out), `<?xml version="1.0" encoding="UTF-8"?>
@@ -460,12 +443,19 @@ await writeFile(new URL('rss.xml', out), `<?xml version="1.0" encoding="UTF-8"?>
 <link>${SITE}/</link>
 <description>${esc(site.slogan)}</description>
 <language>ko</language>
-${weeks.slice().reverse().slice(0, 20).map((w) => `<item>
-<title>${w.label} 웹하드 순위</title>
-<link>${SITE}/week/${w.week}/</link>
-<guid>${SITE}/week/${w.week}/</guid>
-<pubDate>${new Date(w.week + 'T00:00:00+09:00').toUTCString()}</pubDate>
-<description>${esc(w.rows.slice(0, 5).map((r) => `${r.rank}위 ${r.name} (${r.total.toFixed(1)}점)`).join(', '))}</description>
+<item>
+<title>${latest.label} 웹하드 순위</title>
+<link>${SITE}/</link>
+<guid isPermaLink="false">week-${latest.week}</guid>
+<pubDate>${new Date(latest.week + 'T00:00:00+09:00').toUTCString()}</pubDate>
+<description>${esc(latest.rows.slice(0, 5).map((r) => `${r.rank}위 ${r.name} (${r.total.toFixed(1)}점)`).join(', '))}</description>
+</item>
+${recentMonths.slice(0, 12).map((m) => `<item>
+<title>${m.label} 웹하드 순위 정리</title>
+<link>${SITE}${m.path}</link>
+<guid>${SITE}${m.path}</guid>
+<pubDate>${new Date(addDays(m.weeks.at(-1).week, 7) + 'T00:00:00+09:00').toUTCString()}</pubDate>
+<description>${esc(m.rows.slice(0, 5).map((r) => `${r.rank}위 ${r.name}`).join(', '))}</description>
 </item>`).join('\n')}
 </channel></rss>
 `);
