@@ -297,14 +297,12 @@ table.grid th a.tb:hover { text-decoration: underline; text-underline-offset: 3p
 @media (min-width: 521px) and (max-width: 640px) { table.rank .wide { display: none; } }
 .stamp b { color: var(--ink); font-weight: 600; }
 .stamp .bar { margin: 0 8px; color: #c5ccd6; }
-/* 업체 페이지에서 '17곳 중 N위'로 들어오면 그 줄을 화면 위쪽 1/3쯤에 놓고, 2초 동안 표시한 뒤 1초에 걸쳐 지운다 */
+/* 업체 페이지에서 '17곳 중 N위'로 들어오면 그 줄을 화면 위쪽 1/3쯤에 놓고, 2초 동안 연초록 바탕으로 표시한 뒤 1초에 걸쳐 지운다 */
 table.rank tr { scroll-margin-top: 32vh; }
 @keyframes mark-bg { 0%, 66% { background-color: #eaf4dd; } 100% { background-color: transparent; } }
-@keyframes mark-bar { 0%, 66% { box-shadow: inset 3px 0 0 var(--navy); } 100% { box-shadow: inset 3px 0 0 transparent; } }
 table.rank tr:target > td { animation: mark-bg 3s ease-out forwards; }
-table.rank tr:target > td:first-child { animation: mark-bg 3s ease-out forwards, mark-bar 3s ease-out forwards; }
 @media (max-width: 520px) {
-  table.rank tr:target { animation: mark-bg 3s ease-out forwards, mark-bar 3s ease-out forwards; }
-  table.rank tr:target > td, table.rank tr:target > td:first-child { animation: none; }
+  table.rank tr:target { animation: mark-bg 3s ease-out forwards; }
+  table.rank tr:target > td { animation: none; }
   .crumb { margin-top: 14px; }
 }
