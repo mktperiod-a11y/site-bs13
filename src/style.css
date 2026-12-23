@@ -241,9 +241,6 @@ h2 .chip { float: right; font-size: calc(13px * var(--fs)); font-weight: normal;
 .flow em { display: block; font-style: normal; font-size: calc(max(11px, var(--min)) * var(--fs)); color: var(--sub); }
 .flow b { color: #98a1b3; }
 .flow a.hi b { color: var(--navy); }
-.src { margin: 22px 0 0; font-size: calc(13px * var(--fs)); color: var(--sub); display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-.src a, .src a:visited { border: 1px solid var(--line); border-radius: 999px; padding: 5px 12px; text-decoration: none; color: var(--ink); }
-.src a:hover { border-color: var(--navy); color: var(--navy); }
 @media (max-width: 520px) {
   .hero { flex-wrap: wrap; margin-top: 16px; }
   .hero h1 { margin-top: 0; }
@@ -253,7 +250,6 @@ h2 .chip { float: right; font-size: calc(13px * var(--fs)); font-weight: normal;
   .tile b { font-size: calc(23px * var(--fs)); }
   h2 .chip { font-size: calc(max(12px, var(--min)) * var(--fs)); }
   .flow { grid-template-columns: repeat(4, 1fr); }
-  .src a { padding: 8px 13px; }
 }
 .chart.wid { display: none; }
 @media (min-width: 900px) { .chart.nar { display: none; } .chart.wid { display: block; max-width: none; } }

@@ -178,8 +178,7 @@ function page({ path, title, desc, body, extra }) {
 ${body}
 </main>
 <footer id="foot"><div class="f1"><b>${esc(site.name)}</b><nav aria-label="사이트 안내"><a href="${BASE}/about/">순위 매기는 법</a><a href="${BASE}/terms/">이용약관</a></nav></div>
-<p>매주 월요일 갱신</p>
-<p>자료: 구글 트렌드 · 네이버 데이터랩 · Tranco</p>${site.operator ? `\n<p>운영: ${esc(site.operator)}</p>` : ''}${site.contact ? `\n<p>정정·삭제 요청: ${esc(site.contact)}</p>` : ''}
+<p>매주 월요일 갱신</p>${site.operator ? `\n<p>운영: ${esc(site.operator)}</p>` : ''}${site.contact ? `\n<p>정정·삭제 요청: ${esc(site.contact)}</p>` : ''}
 <p class="cr">ⓒ ${esc(site.name)} · 무단 전재 및 재배포 금지</p></footer>
 </div>
 </body>
@@ -248,8 +247,7 @@ ${chart(r, latest.week, 80, 180, 'chart wid')}
 ${past.length ? `<h2>달별 순위 <small>최근 ${past.length}개월</small></h2>
 <div class="flow">${past.slice().reverse().map(({ m, row }) => `<a href="${BASE}${m.path}"${row.rank <= 3 ? ' class="hi"' : ''} aria-label="${m.label} ${row.rank}위, ${row.total.toFixed(1)}점"><span>${m.year}.${pad(m.month)}</span><b>${row.rank}위</b><em>${row.total.toFixed(1)}</em></a>`).join('')}</div>
 ${past.some(({ m }) => m.adj) ? '<p class="note2">달별 순위에는 가감점이 포함된 달이 있습니다.</p>' : ''}` : ''}
-<p class="src">원자료 확인 <a href="https://trends.google.com/trends/explore?date=today%203-m&amp;geo=KR&amp;q=${encodeURIComponent(r.name)}" rel="nofollow noopener">구글 트렌드</a><a href="https://datalab.naver.com/keyword/trendSearch.naver" rel="nofollow noopener">네이버 데이터랩</a><a href="https://tranco-list.eu/" rel="nofollow noopener">Tranco</a></p>
-<p class="more near">${[latest.rows[r.rank - 2], latest.rows[r.rank]].filter(Boolean).map((n) => `<a href="${BASE}/w/${n.id}/">${n.rank}위 ${esc(n.name)}</a>`).join('')}<a href="${BASE}/">전체 순위</a></p>`,
+<p class="more near"><a href="${BASE}/">전체 순위</a></p>`,
   }));
 }
 
@@ -390,7 +388,7 @@ await emit('/about/', page({
 <div><span class="k">갱신</span><span>매주 월요일 아침</span></div>
 <div><span class="k">점수</span><span>70~100점</span></div>
 </div>
-<p class="note2">자료는 모두 가입 없이 볼 수 있는 공개 자료입니다. 업체 페이지마다 원자료 링크가 있습니다.</p>
+<p class="note2">자료는 모두 가입 없이 볼 수 있는 공개 자료입니다.</p>
 <h2>원칙</h2>
 <div class="kv"><b class="t">이번 주 순위</b>
 <div><span class="k">기준</span><span>모든 업체에 같은 기준 적용</span></div>
