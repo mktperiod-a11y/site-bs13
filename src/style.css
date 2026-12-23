@@ -269,3 +269,17 @@ table.grid.mon .rk { display: inline-block; min-width: 22px; text-align: center;
 table.grid.mon .up { color: #c62828; } table.grid.mon .down { color: #1f4fa3; } table.grid.mon .new { color: var(--navy); font-size: 12px; }
 table.grid sup { color: var(--sub); margin-left: 1px; }
 .yrm .kv { margin-bottom: 22px; }
+.more.nav { margin: 4px 0 18px; }
+.more.nav a.on { border-color: var(--navy); color: var(--navy); font-weight: 600; }
+.more.nav a { white-space: nowrap; }
+@media (max-width: 520px) { .more.nav { flex-wrap: nowrap; overflow-x: auto; margin: 4px -14px 18px; padding: 0 14px 2px; scrollbar-width: none; } .more.nav::-webkit-scrollbar { display: none; } }
+#foot { font-size: 13px; color: var(--sub); }
+#foot p { margin: 4px 0 0; }
+#foot .f1 { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+#foot .f1 b { color: var(--ink); font-size: 14px; }
+#foot .f1 nav { display: flex; gap: 16px; }
+#foot .f1 nav a, #foot .f1 nav a:visited { font-size: 13px; font-weight: 500; color: var(--sub); padding: 0; }
+#foot .f1 nav a:after { content: none; }
+#foot .f1 nav a:hover { color: var(--navy); }
+#foot .cr { margin-top: 10px; color: #98a1b3; font-size: 12px; }
+#foot .f1 nav a + a { margin-left: 0; }
