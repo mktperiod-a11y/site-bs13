@@ -1,0 +1,97 @@
+{
+ "month": "2026-02",
+ "adj": true,
+ "weeks": [
+  "2026-02-02",
+  "2026-02-09",
+  "2026-02-16",
+  "2026-02-23"
+ ],
+ "rows": [
+  {
+   "id": "yesfile",
+   "name": "예스파일",
+   "total": 90.9
+  },
+  {
+   "id": "ondisk",
+   "name": "온디스크",
+   "total": 90.8
+  },
+  {
+   "id": "kdisk",
+   "name": "케이디스크",
+   "total": 90.8
+  },
+  {
+   "id": "filejo",
+   "name": "파일조",
+   "total": 90.7
+  },
+  {
+   "id": "filesun",
+   "name": "파일썬",
+   "total": 87.9
+  },
+  {
+   "id": "bigfile",
+   "name": "빅파일",
+   "total": 86.1
+  },
+  {
+   "id": "filenori",
+   "name": "파일노리",
+   "total": 86
+  },
+  {
+   "id": "wedisk",
+   "name": "위디스크",
+   "total": 85.5
+  },
+  {
+   "id": "filemong",
+   "name": "파일몽",
+   "total": 84.4
+  },
+  {
+   "id": "todisk",
+   "name": "투디스크",
+   "total": 83.7
+  },
+  {
+   "id": "filekuki",
+   "name": "파일쿠키",
+   "total": 82.7
+  },
+  {
+   "id": "ssadafile",
+   "name": "싸다파일",
+   "total": 82
+  },
+  {
+   "id": "filecity",
+   "name": "파일시티",
+   "total": 80.8
+  },
+  {
+   "id": "filemaru",
+   "name": "파일마루",
+   "total": 79.9
+  },
+  {
+   "id": "filebogo",
+   "name": "파일보고",
+   "total": 79.7
+  },
+  {
+   "id": "geniefile",
+   "name": "지니파일",
+   "total": 78.1
+  },
+  {
+   "id": "filestar",
+   "name": "파일스타",
+   "total": 76
+  }
+ ]
+}

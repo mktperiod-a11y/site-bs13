@@ -5,6 +5,7 @@
  "scripts": {
   "collect": "node scripts/trends.mjs && node scripts/tranco.mjs && (node scripts/naver.mjs || true)",
   "icons": "node scripts/icons.mjs",
+  "freeze": "node scripts/freeze.mjs",
   "build": "node scripts/build.mjs",
   "test": "node --test tests/*.test.mjs"
  }

@@ -28,9 +28,10 @@ jobs:
         if: github.event_name != 'push'
         run: |
           npm run collect
+          npm run freeze
           git config user.name "site-bot"
           git config user.email "site-bot@users.noreply.github.com"
-          git add data/weeks
+          git add data/weeks data/months
           git diff --cached --quiet || git commit -m "주간 집계 $(date -u +%F)"
           git push
       - run: npm test

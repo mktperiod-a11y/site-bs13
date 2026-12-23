@@ -4,6 +4,7 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync, existsSync } from 'node:fs';
 import { trendPoints, sitePoints, rank } from '../scripts/score.mjs';
 import { mondayOf, weekLabel } from '../scripts/week.mjs';
+import { scoreMonth } from '../scripts/months.mjs';
 
 test('주차 계산', () => {
   assert.equal(mondayOf(new Date('2026-12-14T00:30:00+09:00')), '2026-12-14');
@@ -41,6 +42,20 @@ test('점수와 순위', () => {
   assert.deepEqual(withNaver.map((r) => r.id), ['b', 'a']);
   assert.equal(withNaver[0].index, 100);
   assert.equal(withNaver[1].nIndex, 22.2);
+});
+
+test('달별 점수: 가감점과 70~100점 범위', () => {
+  const m = { key: '2027-01', weeks: [
+    { week: '2027-01-04', rows: [{ id: 'a', name: '가', total: 97 }, { id: 'b', name: '나', total: 71 }] },
+    { week: '2027-01-11', rows: [{ id: 'a', name: '가', total: 99 }, { id: 'b', name: '나', total: 70.5 }] },
+  ] };
+  const on = scoreMonth(m, { points: { a: 5, b: -3 }, skip: [] });
+  assert.equal(on.adj, true);
+  assert.deepEqual(on.rows.map((r) => [r.id, r.total]), [['a', 100], ['b', 70]]);
+  const off = scoreMonth(m, { points: { a: 5, b: -3 }, skip: ['2027-01'] });
+  assert.equal(off.adj, false);
+  assert.deepEqual(off.rows.map((r) => [r.id, r.total]), [['a', 98], ['b', 70.8]]);
+  assert.deepEqual(off.weeks, ['2027-01-04', '2027-01-11']);
 });
 
 test('빌드 결과의 내부 링크가 끊기지 않는다', () => {

@@ -3,6 +3,7 @@ import { readFile, writeFile, mkdir, readdir, rm, copyFile, cp } from 'node:fs/p
 import { existsSync } from 'node:fs';
 import { rank } from './score.mjs';
 import { weekLabel, weekParts } from './week.mjs';
+import { groupMonths, monthResult } from './months.mjs';
 
 const root = new URL('..', import.meta.url);
 const arg = process.argv.indexOf('--base-path');
@@ -33,24 +34,17 @@ for (const f of files) {
 if (!weeks.length) throw new Error('주간 기록이 없습니다. npm run collect 를 먼저 돌리세요.');
 const latest = weeks[weeks.length - 1];
 
-// ---- 지난 순위: 달마다 주간 점수의 평균으로 매긴다. 끝난 달만 싣는다. ----
+// ---- 지난 순위: 달마다 주간 점수의 평균으로 매긴다. 끝난 달만 싣고, 고정해 둔 달(data/months)은 그대로 쓴다. ----
 const pad = (n) => String(n).padStart(2, '0');
 const monthly = await read('data/monthly.json');
-const monthsAll = [];
-for (const w of weeks) {
-  const key = `${w.year}-${pad(w.month)}`;
-  let m = monthsAll.at(-1);
-  if (!m || m.key !== key) monthsAll.push(m = { key, year: w.year, month: w.month, weeks: [] });
-  m.weeks.push(w);
-}
-const doneMonths = monthsAll.filter((m) => m.key !== `${latest.year}-${pad(latest.month)}`);
+const doneMonths = groupMonths(weeks).filter((m) => m.key !== `${latest.year}-${pad(latest.month)}`);
+const listed = new Map(latest.rows.map((r) => [r.id, r.name]));
 for (const [i, m] of doneMonths.entries()) {
-  m.adj = !monthly.skip.includes(m.key);
-  const by = new Map();
-  for (const w of m.weeks) for (const r of w.rows) (by.get(r.id) || by.set(r.id, { id: r.id, name: r.name, s: [] }).get(r.id)).s.push(r.total);
-  m.rows = [...by.values()].map((v) => ({ id: v.id, name: v.name,
-    total: Math.round((v.s.reduce((a, x) => a + x, 0) / v.s.length + (m.adj ? monthly.points[v.id] || 0 : 0)) * 10) / 10 }))
-    .sort((a, b) => b.total - a.total || a.name.localeCompare(b.name, 'ko'));
+  const res = await monthResult(root, m, monthly);
+  m.adj = res.adj;
+  m.nWeeks = res.weeks.length;
+  // 지금 목록에 없는 업체는 빼고, 이름은 지금 이름으로 쓴다.
+  m.rows = res.rows.filter((r) => listed.has(r.id)).map((r) => ({ id: r.id, name: listed.get(r.id), total: r.total }));
   const prev = doneMonths[i - 1];
   m.rows.forEach((r, k) => { r.rank = k + 1; const b = prev && prev.rows.find((x) => x.id === r.id); r.move = !prev ? null : b ? b.rank - r.rank : 'new'; });
   m.label = `${m.year}년 ${m.month}월`;
@@ -283,7 +277,7 @@ for (const [i, m] of doneMonths.entries()) {
       itemListElement: m.rows.map((r) => ({ '@type': 'ListItem', position: r.rank, name: r.name, url: `${SITE}/w/${r.id}/` })) }),
     body: `${crumb([['/week/', '지난 순위'], [`/year/${m.year}/`, `${m.year}년`]])}
 <h1>${m.label} 순위 정리</h1>
-<p class="stamp">${m.month}월에 집계한 ${m.weeks.length}주의 점수를 합쳐 매겼습니다.${m.adj ? ' 가감점이 포함되었습니다.' : ''}</p>
+<p class="stamp">${m.month}월에 집계한 ${m.nWeeks}주의 점수를 합쳐 매겼습니다.${m.adj ? ' 가감점이 포함되었습니다.' : ''}</p>
 <div class="kv"><b class="t">한눈에</b>
 <div><span class="k">1위</span>${link(m.rows[0])}</div>
 ${up && up.move > 0 ? `<div><span class="k">가장 많이 오른 곳</span>${link(up)}</div>` : ''}
