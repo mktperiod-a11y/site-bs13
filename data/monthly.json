@@ -1,4 +1,4 @@
 {
- "points": { "ondisk": -8, "kdisk": 5, "filesun": -1 },
+ "points": { "ondisk": -7, "kdisk": 5, "filesun": -1 },
  "skip": ["2026-01", "2026-04", "2026-09", "2026-11"]
 }

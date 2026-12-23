@@ -57,7 +57,6 @@ for (const [i, m] of doneMonths.entries()) {
   m.path = `/month/${m.key}/`;
 }
 const recentMonths = doneMonths.slice().reverse();
-const adjTag = (m) => (m.adj ? '<small class="adj">가감점 포함</small>' : '');
 
 const icon = (id, size) => (existsSync(new URL(`src/icon/${id}.png`, root))
   ? `<img class="ic" src="${BASE}/icon/${id}.png" alt="" width="${size}" height="${size}" loading="lazy">` : `<span class="ic none"></span>`);
@@ -227,8 +226,8 @@ ${notes(latest)}
 <div><span class="k">대가</span><span>광고·협찬에 따른 순위 변경 없음</span></div>
 </div>
 <h2>지난 순위</h2>
-${recentMonths.length ? `<div class="kv"><b class="t">달별 정리 <a href="${BASE}/week/">전체 보기</a></b>
-${recentMonths.slice(0, 5).map((m) => `<div><a href="${BASE}${m.path}">${m.label}${adjTag(m)}</a><span class="k">${m.rows.slice(0, 3).map((r) => `<b>${r.rank}위</b> ${esc(r.name)}`).join(' · ')}</span></div>`).join('\n')}
+${recentMonths.length ? `<div class="kv"><b class="t">달별 정리${recentMonths.slice(0, 5).some((m) => m.adj) ? ' · 일부 달 가감점 포함' : ''} <a href="${BASE}/week/">전체 보기</a></b>
+${recentMonths.slice(0, 5).map((m) => `<div><a href="${BASE}${m.path}">${m.label}</a><span class="k">${m.rows.slice(0, 3).map((r) => `<b>${r.rank}위</b> ${esc(r.name)}`).join(' · ')}</span></div>`).join('\n')}
 </div>
 <p class="more"><a href="${BASE}${recentMonths[0].path}">${recentMonths[0].month}월 정리</a><a href="${BASE}/year/${recentMonths[0].year}/">${recentMonths[0].year}년 정리</a></p>` : '<p class="note2">첫 달이 끝나면 달별 정리가 올라옵니다.</p>'}`,
 }));
@@ -331,10 +330,10 @@ await emit('/week/', page({
     temporalCoverage: `${doneMonths[0].weeks[0].week}/${doneMonths.at(-1).weeks.at(-1).week}`, dateModified: doneMonths.at(-1).weeks.at(-1).week,
     variableMeasured: ['순위', '점수'], creator: { '@type': 'Organization', name: site.name, url: SITE + '/' } }) : '',
   body: `<h1>지난 순위</h1>
-<p class="stamp">달마다 한 번 정리합니다. 이번 달은 달이 끝난 뒤에 올라옵니다.</p>
+<p class="stamp">달마다 한 번 정리합니다. 이번 달은 달이 끝난 뒤에 올라옵니다.${doneMonths.some((m) => m.adj) ? ' 일부 달의 순위에는 가감점이 포함되어 있습니다.' : ''}</p>
 ${yearKeys.map((year) => `<section class="yrm" id="y${year}">
 <div class="kv"><b class="t">${year}년 <a href="${BASE}/year/${year}/">${year}년 정리</a></b>
-${byYear.get(year).slice().reverse().map((m) => `<div><a href="${BASE}${m.path}">${m.month}월${adjTag(m)}</a><span class="k">${m.rows.slice(0, 3).map((r) => `<b>${r.rank}위</b> ${esc(r.name)}`).join(' · ')}</span></div>`).join('\n')}
+${byYear.get(year).slice().reverse().map((m) => `<div><a href="${BASE}${m.path}">${m.month}월</a><span class="k">${m.rows.slice(0, 3).map((r) => `<b>${r.rank}위</b> ${esc(r.name)}`).join(' · ')}</span></div>`).join('\n')}
 </div></section>`).join('\n') || '<p class="note2">첫 달이 끝나면 달별 정리가 올라옵니다.</p>'}`,
 }));
 
