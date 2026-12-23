@@ -1,0 +1,25 @@
+name: 네이버 2025년 자료 채우기 (검토용)
+
+on:
+  push:
+    branches: [data-2025]
+    paths: ['.github/workflows/naver-2025.yml']
+
+permissions:
+  contents: write
+
+jobs:
+  fill:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - run: node scripts/naver.mjs --all
+      - run: |
+          git config user.name "site-bot"
+          git config user.email "site-bot@users.noreply.github.com"
+          git add data/weeks
+          git diff --cached --quiet || git commit -m "네이버 검색 추이를 2025년 기록에 채움"
+          git push
