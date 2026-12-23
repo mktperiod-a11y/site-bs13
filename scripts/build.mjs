@@ -17,6 +17,7 @@ const SITE = site.url.replace(/\/$/, '');
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const dot = (iso) => iso.replaceAll('-', '.');
 const addDays = (iso, n) => new Date(Date.parse(iso) + n * 86400000).toISOString().slice(0, 10);
+const md = (iso) => { const d = new Date(iso + 'T00:00:00Z'); return `${d.getUTCMonth() + 1}월 ${d.getUTCDate()}일(${'일월화수목금토'[d.getUTCDay()]})`; };
 
 // 주간 기록을 오래된 순으로 읽고, 앞 주와 견줘 변동을 붙인다.
 const files = (await readdir(new URL('data/weeks/', root))).filter((f) => f.endsWith('.json')).sort();
@@ -208,7 +209,7 @@ await emit('/', page({
     ld({ '@type': 'ItemList', name: `${latest.label} 웹하드 순위`, numberOfItems: latest.rows.length,
       itemListElement: latest.rows.map((r) => ({ '@type': 'ListItem', position: r.rank, name: r.name, url: `${SITE}/w/${r.id}/` })) }),
   body: `<h1>${latest.label} 웹하드 순위</h1>
-<p class="stamp">${dot(latest.week)} 집계 · 다음 갱신 ${dot(addDays(latest.week, 7)).slice(5)}</p>
+<p class="stamp"><b>${md(latest.week)}</b> 기준 · 다음 순위는 ${md(addDays(latest.week, 7))}에 나옵니다.</p>
 ${highlights(latest)}
 ${table(latest)}
 ${notes(latest)}

@@ -255,7 +255,7 @@ h2 .chip { float: right; font-size: calc(13px * var(--fs)); font-weight: normal;
 @media (min-width: 900px) { .chart.nar { display: none; } .chart.wid { display: block; max-width: none; } }
 @media (min-width: 521px) {
   table.rank .c-out { width: 1%; white-space: nowrap; text-align: right; }
-  table.rank .out, table.rank .out:visited { border: 0; background: none; padding: 6px 4px; color: #8791a3; font-weight: 600; font-size: calc(13px * var(--fs)); }
+  table.rank .out, table.rank .out:visited { border: 0; background: none; padding: 6px 4px; color: #2b3443; font-weight: 600; font-size: calc(14px * var(--fs)); }
   table.rank .out:after { content: " ↗"; }
   table.rank tr:hover .out, table.rank .out:hover, table.rank .out:focus-visible { color: var(--navy); background: none; }
 }
@@ -296,3 +296,4 @@ table.grid th a.tb:hover { text-decoration: underline; text-underline-offset: 3p
 @media (max-width: 520px) { .mob { display: block; } }
 /* 521~640px: 순위표 12주 흐름 칸을 숨겨 화면 밖으로 넘치지 않게 한다 */
 @media (min-width: 521px) and (max-width: 640px) { table.rank .wide { display: none; } }
+.stamp b { color: var(--ink); font-weight: 600; }
