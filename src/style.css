@@ -267,7 +267,6 @@ small.adj { display: block; font-size: 12px; font-weight: 400; color: var(--sub)
 table.grid.mon td, table.grid.mon th { text-align: left; }
 table.grid.mon .rk { display: inline-block; min-width: 22px; text-align: center; font-weight: 700; }
 table.grid.mon .up { color: #c62828; } table.grid.mon .down { color: #1f4fa3; } table.grid.mon .new { color: var(--navy); font-size: 12px; }
-table.grid sup { color: var(--sub); margin-left: 1px; }
 .yrm .kv { margin-bottom: 22px; }
 .more.nav { margin: 4px 0 18px; }
 .more.nav a.on { border-color: var(--navy); color: var(--navy); font-weight: 600; }
@@ -292,3 +291,8 @@ table.grid sup { color: var(--sub); margin-left: 1px; }
 .pager a:hover { border-color: var(--navy); color: var(--navy); }
 .pager small { display: block; font-size: 12px; font-weight: 400; color: var(--sub); margin-bottom: 2px; }
 .pager .next { text-align: right; }
+table.grid th a.tb, table.grid th a.tb:visited { color: var(--navy); font-weight: 600; white-space: nowrap; }
+table.grid th a.tb:after { content: "›"; margin-left: 3px; font-weight: 700; }
+table.grid th a.tb:hover { text-decoration: underline; text-underline-offset: 3px; }
+.mob { display: none; }
+@media (max-width: 520px) { .mob { display: block; } }

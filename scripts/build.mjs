@@ -315,10 +315,10 @@ for (const [year, list] of byYear) {
 <p class="stamp">${year}년 ${list.length}개월의 달별 순위를 모았습니다.</p>
 <div class="scroll"><table class="grid">
 <caption class="vh">${year}년 달별 순위</caption>
-<tr><th scope="col">웹하드</th><th scope="col">평균 순위</th><th scope="col">1위</th>${list.map((m) => `<th scope="col"><a href="${BASE}${m.path}">${m.month}월</a>${m.adj ? '<sup>*</sup>' : ''}</th>`).join('')}</tr>
+<tr><th scope="col">웹하드</th><th scope="col">평균 순위</th><th scope="col">1위</th>${list.map((m) => `<th scope="col"><a class="tb" href="${BASE}${m.path}">${m.month}월</a></th>`).join('')}</tr>
 ${rowsY.map((v) => `<tr><td class="name"><a href="${BASE}/w/${v.id}/">${icon(v.id, 28)}${esc(v.name)}</a></td><td class="score">${v.avg.toFixed(1)}</td><td>${v.firsts ? `${v.firsts}번` : '<span class="dim">-</span>'}</td>${v.ranks.map(rankCell).join('')}</tr>`).join('\n')}
 </table></div>
-<p class="note2"><span class="mo">표를 옆으로 밀면 나머지 달이 나옵니다. </span>숫자는 그 달의 순위입니다.${list.some((m) => m.adj) ? ' *표시한 달은 가감점이 포함되었습니다.' : ''}</p>
+<p class="note2 mob">표를 옆으로 밀면 나머지 달이 나옵니다.</p>
 ${pager(yearsDesc.includes(year - 1) && [`/year/${year - 1}/`, `${year - 1}년 정리`, '이전 해'], yearsDesc.includes(year + 1) && [`/year/${year + 1}/`, `${year + 1}년 정리`, '다음 해'])}`,
   }));
 }
